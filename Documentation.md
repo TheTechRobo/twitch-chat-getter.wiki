@@ -47,7 +47,7 @@ The `suppl` field will be populated if the tracker can provide more details abou
 
 Current possible `suppl` values:
 
-- `NO_NEW_SERVES`: The tracker is refusing to hand out items because the STOP_FLAG is set. The STOP_FLAG is almost always triggered manually.
+- `NO_NEW_SERVES`: The tracker has been manually paused.
 - `RATE_LIMITING`: The tracker is refusing to provide an item because the global rate-limit has been reached. A limit on item serves has been reached.
 - `CHILL_BRO`: You have requested a lot of items in a short amount of time.
 - `TOO_MANY_ERRORS`: You have returned a high amount of errors in a short amount of time. The tracker does not want to hand out items to a broken client. This will go away eventually, or if you restart the client, however your error threshold may be temporarily lowered.
