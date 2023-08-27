@@ -53,3 +53,21 @@ Current possible `suppl` values:
 - `TOO_MANY_ERRORS`: You have returned a high amount of errors in a short amount of time. The tracker does not want to hand out items to a broken client. This will go away eventually, or if you restart the client, however your error threshold may be temporarily lowered.
 - `ERROR`: Tracker experienced an internal error.
 - `DATABASE_MALFUNCTION`: Could not retrieve an item from the database.
+
+Once the client has received the item, it should process it. A client can feed new items to the tracker:
+
+<pre>
+<b>Client:</b> {"type": "feed", "item": "https://transfer.archivete.am/...", "item_for": "The item identifier responsible for queuing", "user": "Whoever queued the original item", "reason": "Why the item is being queued"}
+</pre>
+
+Note that there is currently no acknowledgement. Also, in future, the `user`, `item_for`, and `reason` fields will likely be ignored and populated by the server.
+
+If a fatal error occurs, the client can report it to the server:
+
+<pre>
+<b>Client:</b> {"type": "error", "item": "<Failed item's name>", "id": "<Failed item's identifier>", "reason": "Short text describing why it happened."}
+</pre>
+
+There is currently no acknowledgement for that.
+
+Uploads are done like so:
