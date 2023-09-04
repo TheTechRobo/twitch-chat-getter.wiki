@@ -62,6 +62,12 @@ Once the client has received the item, it should process it. A client can feed n
 
 Note that there is currently no acknowledgement. Also, in future, the `user`, `item_for`, and `reason` fields will likely be ignored and populated by the server.
 
+An item can issue a warning about the item in the IRC channel:
+
+<pre>
+<b>Client:</b> {"type": "warn", "item": "xxx", "person": "TheTechRobo", "message": "You're a loser."}
+</pre>
+
 If a fatal error occurs, the client can report it to the server:
 
 <pre>
@@ -70,4 +76,85 @@ If a fatal error occurs, the client can report it to the server:
 
 There is currently no acknowledgement for that.
 
-Uploads are done like so:
+### Uploading
+
+First you need to negotiate a maximum chunk size with the server:
+
+<pre>
+<b>Client:</b> {"type": "negotiate", "method": "chunk_size"}
+<b>Server:</b> {"type": "negotiate", "result": 8192}
+</pre>
+
+`result` is in bytes. Note that this is a maximum and the client can opt to use a lower chunk size if it feels it is necessary.
+
+Now ensure that the server can handle the file:
+
+<pre>
+<b>Client:</b> {"type": "upload", "method": "preflight", "approxSize": 42000}
+</pre>
+
+`approxSize` should be an estimate of the total size on-disk of the uploaded file **uncompressed**. This is **not** an estimate of network transfer required!
+
+If the server cannot fulfill the upload request, it should respond accordingly:
+
+<pre>
+<b>Server:</b> {"type": "nak", "suppl": "OUT_OF_SPACE"}
+</pre>
+
+(Remember that `suppl` can mean anything. If you don't recognise the value of `suppl`, you can always output a generic error message.)
+
+Otherwise, the server can give the green light:
+
+<pre>
+<b>Server:</b> {"type": "mes"}
+</pre>
+
+While the upload protocol supports any file format - it's really just writing whatever you tell it to to disk - the server may have arbitrary limitations. As used in #burnthetwitch, only gzip-compressed tarballs are supported.
+
+To write a chunk:
+
+<pre>
+<b>Client:</b> {"type": "chunk", "data": "<base85-encoded data>", "size": 8192, "num": 0}
+</pre>
+
+The implementation of base85 you can refer to is Python's `base64.b85encode` function. `size` should be the chunk size, **pre-encoding** - i.e. **before** the base85 encoding. `num` should be a sequence number - the server will respond with it in the acknowledgement.
+
+If an error occured:
+
+<pre>
+<b>Server:</b> {"type": "upload_nak"}
+</pre>
+
+Because of the hash verification later on, it is OK to continue (worst case scenario, it gets corrupted and you redo the upload).
+
+If the chunk was written successfully:
+
+<pre>
+<b>Server:</b> {"type": "upload_ack"}
+</pre>
+
+Once the client has sent all of its data, it should verify the hash of the file:
+
+<pre>
+<b>Client:</b> {"type": "verify", "hash": {"type": "sha256", "payload": "..."}}
+<b>Server (when the match was successful):</b> {"type": "verify_result", "res": "match"}
+<b>Server (when  match wasn't successful):</b> {"type": "verify_result", "res": "<something else>"}
+</pre>
+
+The client can now tell the server that it has finished and that the server can start processing:
+
+<pre>
+<b>Client:</b> {"type": "fin", "chan": "abcdefg"}
+<b>Server:</b> {"type": "fin_ack"}
+</pre>
+
+`chan` should be the Twitch channel that the grab refers to.
+
+The client now must request the status until it is FINISHED:
+
+<pre>
+<b>Client:</b> {"type": "upload_satuts"}
+<b>Server:</b> {"type": "upload_status", "status": "SOMETHING"}
+</pre>
+
+And now you're all done!
