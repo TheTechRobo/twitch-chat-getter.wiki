@@ -157,4 +157,6 @@ The client now must request the status until it is FINISHED:
 <b>Server:</b> {"type": "upload_status", "status": "SOMETHING"}
 </pre>
 
+Throughout this process `upload_log` messages can be sent to the client to, well, log the upload pipeline. It has a `payload` field that is whatever the log entry is.
+
 And now you're all done!
