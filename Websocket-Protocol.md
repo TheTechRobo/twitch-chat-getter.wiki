@@ -3,15 +3,17 @@
 > The API is also still in flux so it may change.  
 > Contact **TheTechRobo** on hackint or Libera.chat IRC for help.
 
-The client-server protocol for #burnthetwitch is fairly simple. It uses an architecture very similar to that of Seesaw, which is Archive Team's standard toolkit. I decided not to use Seesaw because it isn't very well documented and I didn't want to use it for this. 
+Currently missing from the documentation: logging
+
+The client-server protocol for #burnthetwitch is fairly simple. It uses an architecture very similar to that of Seesaw, which is Archive Team's standard toolkit. I decided not to use Seesaw because it isn't very well documented and I didn't want to have to build an IRC bot around it. 
 
 Client and server communicate using a **websocket**. There is a simple handshake currently consisting of one message (it will be extended later but I'm a lazyass):
 
 <pre>
-<b>Client</b>: {"type": "afternoon", "auth": "<access token>"}
+<b>Client</b>: {"type": "afternoon", "auth": "<access token>", "version": "<pipeline version>"}
 </pre>
 
-If you do not authenticate properly, your messages will be ignored. Furthermore, if you provide an invalid authentication token, it will automatically notify the channel #burnthetwitch.
+If you do not authenticate properly, your messages will be ignored. Furthermore, if you provide an invalid authentication token, it will automatically notify the IRC channel.
 
 From then on, pings look like this:
 
@@ -20,7 +22,7 @@ From then on, pings look like this:
 <b>If the server sends the ping</b>: {"type": "godot", "method": "ping"}
 </pre>
 
-If one end of the connection receives a ping, the other end of the connection should respond with a ping.
+If one end of the connection receives a ping, the other end of the connection should respond with one.
 
 **Note:** The handshake is one thing that I really want to change. Additionally, the ping mechanism will likely be turned into actual WebSocket pings rather than JSON messages.
 
@@ -48,11 +50,10 @@ The `suppl` field will be populated if the tracker can provide more details abou
 Current possible `suppl` values:
 
 - `NO_NEW_SERVES`: The tracker has been manually paused.
-- `RATE_LIMITING`: The tracker is refusing to provide an item because the global rate-limit has been reached. A limit on item serves has been reached.
-- `CHILL_BRO`: You have requested a lot of items in a short amount of time.
+- `RATE_LIMITING`: The tracker is refusing to provide an item because the global rate-limit has been reached.
+- `ENHANCE_YOUR_CALM`: You have requested a lot of items in a short amount of time.
 - `TOO_MANY_ERRORS`: You have returned a high amount of errors in a short amount of time. The tracker does not want to hand out items to a broken client. This will go away eventually, or if you restart the client, however your error threshold may be temporarily lowered.
-- `ERROR`: Tracker experienced an internal error.
-- `DATABASE_MALFUNCTION`: Could not retrieve an item from the database.
+- `ERROR`: Tracker experienced an internal error or database malfunction.
 
 Once the client has received the item, it should process it. A client can feed new items to the tracker:
 
@@ -85,7 +86,7 @@ First you need to negotiate a maximum chunk size with the server:
 <b>Server:</b> {"type": "negotiate", "result": 8192}
 </pre>
 
-`result` is in bytes. Note that this is a maximum and the client can opt to use a lower chunk size if it feels it is necessary.
+`result` is in bytes. Note that this is a maximum and the client can opt to use a lower chunk size if it feels it is necessary. There is no need to tell the server what your final chunk size is, and you can vary it between chunks (provided that you stay below the limit).
 
 Now ensure that the server can handle the file:
 
@@ -101,7 +102,7 @@ If the server cannot fulfill the upload request, it should respond accordingly:
 <b>Server:</b> {"type": "nak", "suppl": "OUT_OF_SPACE"}
 </pre>
 
-(Remember that `suppl` can mean anything. If you don't recognise the value of `suppl`, you can always output a generic error message.)
+(Remember that `suppl` can have anything. If you don't recognise the value of `suppl`, you can always output a generic error message.)
 
 Otherwise, the server can give the green light:
 
@@ -117,7 +118,7 @@ To write a chunk:
 <b>Client:</b> {"type": "chunk", "data": "<base85-encoded data>", "size": 8192, "num": 0}
 </pre>
 
-The implementation of base85 you can refer to is Python's `base64.b85encode` function. `size` should be the chunk size, **pre-encoding** - i.e. **before** the base85 encoding. `num` should be a sequence number - the server will respond with it in the acknowledgement.
+The implementation of base85 you can refer to is Python's `base64.b85encode` function. `size` should be the chunk size, **before** the base85 encoding. `num` should be a sequence number - the server will respond with it in the acknowledgement.
 
 If an error occured:
 
@@ -157,6 +158,6 @@ The client now must request the status until it is FINISHED:
 <b>Server:</b> {"type": "upload_status", "status": "SOMETHING"}
 </pre>
 
-Throughout this process `upload_log` messages can be sent to the client to, well, log the upload pipeline. It has a `payload` field that is whatever the log entry is.
+Throughout this process `upload_log` messages can be sent to the client to, well, log the upload pipeline. It has a `payload` field that is whatever the log entry is. In future, sending `upload_satuts` to the server will be a no-op and it will tell you the status as it changes.
 
 And now you're all done!
