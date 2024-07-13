@@ -18,8 +18,8 @@ If you do not authenticate properly, your messages will be ignored. Furthermore,
 From then on, pings look like this:
 
 <pre>
-<b>If the client sends the ping</b>: {"type": "ping"}
-<b>If the server sends the ping</b>: {"type": "godot", "method": "ping"}
+<b>Client-to-server</b>: {"type": "ping"}
+<b>Server-to-client</b>: {"type": "godot", "method": "ping"}
 </pre>
 
 If one end of the connection receives a ping, the other end of the connection should respond with one.
