@@ -1,6 +1,6 @@
 > **Important Note:** This documentation is a work-in-progress.  
 > As such, it might have inaccurate or incomplete information.  
-> The API is also still in flux so it may change.  
+> The protocol is also still in flux so it may change.  
 > Contact **TheTechRobo** on hackint or Libera.chat IRC for help.
 
 Currently missing from the documentation: logging
